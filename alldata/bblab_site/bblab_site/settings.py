@@ -36,6 +36,11 @@ if DEBUG:
 
 # Application definition
 INSTALLED_APPS = [
+    "daphne",
+    "channels",
+    "rest_framework",
+    "django_bblab_hla_typing_tool.apps.BblabHlaTypingToolConfig",
+
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -110,6 +115,7 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'bblab_site.wsgi.application'
+ASGI_APPLICATION = 'bblab_site.asgi.application'
 
 
 # Database
