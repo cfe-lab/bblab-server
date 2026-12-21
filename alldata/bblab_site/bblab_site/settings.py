@@ -28,12 +28,19 @@ DEBUG = os.environ.get('BBLAB_DEBUG', 'N').lower() in ['y', '1', 'true', 't']
 ALLOWED_HOSTS = [
     os.environ['BBLAB_WEB_ADDRESS'],
 ]
-
 if 'BBLAB_ALT_WEB_ADDRESS' in os.environ:
     ALLOWED_HOSTS.append(os.environ['BBLAB_ALT_WEB_ADDRESS'])
 
+if DEBUG:
+    ALLOWED_HOSTS = []  # allows connections from `localhost` and 127.0.0.1
+
 # Application definition
 INSTALLED_APPS = [
+    "daphne",
+    "channels",
+    "rest_framework",
+    "django_bblab_hla_typing_tool.apps.BblabHlaTypingToolConfig",
+
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -108,6 +115,7 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'bblab_site.wsgi.application'
+ASGI_APPLICATION = 'bblab_site.asgi.application'
 
 
 # Database

@@ -55,10 +55,71 @@ services:
       - "traefik.http.routers.bblab-site.service=bblab-site"
       - "traefik.http.services.bblab-site.loadbalancer.server.port=80"
     volumes:
-      - /srv/bblab_site/logs:/alldata/bblab_site/logs:rw
-      - /srv/bblab_site/media:/alldata/bblab_site/media
-      - /srv/bblab_site/tools/guava_layout/output:/alldata/bblab_site/tools/guava_layout/output
-      - /srv/bblab_site/tools/sequencing_layout/output:/alldata/bblab_site/tools/sequencing_layout/output
+      - ${BBLAB_LOGS_DIR:-/srv/bblab_site/logs}:/alldata/bblab_site/logs:rw
+      - ${BBLAB_MEDIA_ROOT:-/srv/bblab_site/media}:/alldata/bblab_site/media
+      - ${BBLAB_GUAVA_LAYOUT_OUTPUT:-/srv/bblab_site/tools/guava_layout/output}:/alldata/bblab_site/tools/guava_layout/output
+      - ${BBLAB_SEQUENCING_LAYOUT_OUTPUT:-/srv/bblab_site/tools/sequencing_layout/output}:/alldata/bblab_site/tools/sequencing_layout/output
+
+  asgi_server:
+    image: bblab_hla_typing_tool:${HLA_TOOL_IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - .:/workspaces/bblab_hla_typing_tool
+      - ${BBLAB_MEDIA_ROOT:-/srv/bblab_site/media}:/srv/basic_project/media
+    expose:
+      - 8000
+    ports:
+      - 8000:8000
+    environment:
+      BBLAB_DB_NAME: ${BBLAB_DB_NAME?no db set}
+      BBLAB_DB_USER: ${BBLAB_DB_USER?no db user set}
+      BBLAB_DB_HOST: ${BBLAB_DB_HOST?no db host set}
+      BBLAB_DB_PASSWORD: ${BBLAB_DB_PASSWORD:?no password set}
+      BBLAB_ALLOWED_HOSTS: ${BBLAB_ALLOWED_HOSTS:-[]}
+    working_dir: /workspaces/bblab_hla_typing_tool/basic_project
+    # command: ["uv", "run", "manage.py", "runserver", "0.0.0.0:8000"]
+    command:
+      - "daphne"
+      - "-e"
+      - "ssl:443:privateKey=privatekey.pem:certKey=fullchain.pem"
+      - "-u"
+      - "/tmp/daphne.sock"
+      - "-p"
+      - "8000"
+      - "config.asgi:application"
+      - "-b"
+      - "0.0.0.0"
+
+  worker:
+    image: bblab_hla_typing_tool:${HLA_TOOL_IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    networks:
+      - bb-internal
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - .:/workspaces/bblab_hla_typing_tool
+      - ${BBLAB_MEDIA_ROOT:-/srv/bblab_site/media}:/srv/basic_project/media
+    environment:
+      BBLAB_DB_NAME: ${BBLAB_DB_NAME?no db set}
+      BBLAB_DB_USER: ${BBLAB_DB_USER?no db user set}
+      BBLAB_DB_HOST: ${BBLAB_DB_HOST?no db host set}
+      BBLAB_DB_PASSWORD: ${BBLAB_DB_PASSWORD:?no password set}
+    working_dir: /workspaces/bblab_hla_typing_tool/basic_project
+    # command: ["uv", "run", "manage.py", "runworker", "-v", "3", "hla_worker"]
+    command: ["uv", "run", "manage.py", "runworker", "hla_worker"]
 
   db:
     image: mariadb:11.6
@@ -74,5 +135,20 @@ services:
       - MYSQL_PASSWORD=${BBLAB_DB_PASSWORD:?no password set}
       - MYSQL_INITDB_SKIP_TZINFO=1
     volumes:
-      - /srv/bblab_site/mysql:/var/lib/mysql
-      - /srv/bblab_site/db_dump:/docker-entrypoint-initdb.d
+      - ${MYSQL_DATA_DIR:-/srv/bblab_site/mysql}:/var/lib/mysql
+      - ${MYSQL_INITIALIZATION_DIR:-/srv/bblab_site/db_dump}:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+
+  redis:
+    image: redis:${REDIS_IMAGE_TAG:-6-alpine}
+    restart: unless-stopped
+    networks:
+      - bb-internal
+    expose:
+      - 6379
+    command: redis-server
+    volumes:
+      - ${REDIS_DATA_DIR:-/srv/bblab_site/redis}:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
