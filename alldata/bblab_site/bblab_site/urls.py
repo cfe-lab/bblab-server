@@ -1,4 +1,5 @@
-"""bblab_site URL Configuration
+"""
+bblab_site URL Configuration
 
 The `urlpatterns` list routes URLs to views. For more information please see:
     https://docs.djangoproject.com/en/2.2/topics/http/urls/
@@ -13,10 +14,12 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+
 from django.contrib import admin
 from django.urls import path, include
 
 from . import views
+
 
 urlpatterns = [
 	path('admin/', admin.site.urls),
@@ -26,4 +29,5 @@ urlpatterns = [
 	path('tools/', include('tools.urls')),
 	path('wiki/', include('wiki.urls')),
 	path('notifications/', include('django_nyt.urls')),
+    path("hla_typing/", include("django_bblab_hla_typing_tool.urls")),
 ]

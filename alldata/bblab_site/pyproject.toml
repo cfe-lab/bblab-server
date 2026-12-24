@@ -26,6 +26,7 @@ dependencies = [
     "django-mptt>=0.23.1",
     "django-nyt>=1.6.1",
     "django-sekizai>=4.1.0",
+    "djangorestframework>=3.18.3",
     "drawsvg>=2.5.1",
     "genetracks",
     "html5lib>=1.1",
